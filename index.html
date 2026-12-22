@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ثانوية بلس | منصة التعليم الذكي</title>
+<style>
+:root{--navy:#102443;--blue:#246bfd;--cyan:#24c6b5;--bg:#f3f6fc;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial;background:var(--bg);color:#18243b}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0}
+header{background:var(--navy);color:white;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:23px;font-weight:bold;color:#45dfc3}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:transparent;color:white;padding:10px;border-radius:8px}
+nav button:hover{background:#ffffff20}
+.primary{background:var(--blue);color:white;padding:12px 19px;border-radius:9px}
+.secondary{background:#e8efff;color:var(--blue);padding:11px 17px;border-radius:9px}
+.hero{background:linear-gradient(125deg,#102443,#1769a8);color:white;padding:65px 7%;text-align:center}
+.hero h1{font-size:clamp(28px,5vw,45px)}
+.hero p{line-height:2;color:#dcecff}
+.container{max-width:1100px;margin:auto;padding:30px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:17px}
+.card{background:white;padding:22px;border-radius:15px;box-shadow:0 5px 20px #14294b0c}
+.card h3{color:#1769a8}
+.emoji{font-size:35px}
+.muted{color:#718096;line-height:1.8}
+input,select{width:100%;padding:13px;border:1px solid #d9e1ed;border-radius:9px;margin:8px 0;background:white}
+.panel{background:white;padding:25px;border-radius:15px;max-width:520px;margin:30px auto}
+.hidden{display:none!important}
+.stat{font-size:26px;color:var(--blue);font-weight:bold}
+.lesson{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid #eee;padding:15px 0}
+.quiz{background:white;padding:24px;border-radius:15px;margin-top:20px}
+.answer{display:block;width:100%;text-align:right;padding:13px;margin:10px 0;background:#edf2fb;border-radius:9px}
+.answer:hover{background:#dce8ff}
+.video{width:100%;aspect-ratio:16/9;background:#101d34;color:white;border-radius:12px;display:grid;place-items:center;text-align:center;padding:20px}
+.badge{background:#e3f8f3;color:#087b68;padding:6px 10px;border-radius:20px;font-size:12px}
+footer{text-align:center;background:var(--navy);color:white;padding:25px;margin-top:40px}
+#notice{position:fixed;bottom:15px;left:15px;right:15px;max-width:450px;margin:auto;background:#102443;color:white;padding:15px;border-radius:10px;text-align:center;z-index:10}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🎓 ثانوية بلس</div>
+<nav>
+<button onclick="home()">الرئيسية</button>
+<button onclick="subjects()">المواد</button>
+<button onclick="showQuiz()">الاختبارات</button>
+<button onclick="dashboard()">حسابي</button>
+<button onclick="loginPage()">دخول</button>
+</nav>
+</header>
+
+<main id="app"></main>
+
+<footer>
+<h3>🎓 ثانوية بلس</h3>
+<p>معاً نصنع مستقبلاً تعليمياً أفضل ❤️</p>
+<p>© 2026 جميع الحقوق محفوظة</p>
+</footer>
+<div id="notice" class="hidden"></div>
+
+<script>
+const data=[
+{name:"اللغة العربية",icon:"📖",teacher:"قسم اللغة العربية"},
+{name:"اللغة الإنجليزية",icon:"🌍",teacher:"قسم اللغة الإنجليزية"},
+{name:"الرياضيات",icon:"📐",teacher:"قسم الرياضيات"},
+{name:"الفيزياء",icon:"⚛️",teacher:"قسم الفيزياء"},
+{name:"الكيمياء",icon:"🧪",teacher:"قسم الكيمياء"},
+{name:"الأحياء",icon:"🧬",teacher:"قسم الأحياء"}
+];
+
+const questions=[
+{q:"ما ناتج 12 × 5؟",a:["50","60","70"],correct:1},
+{q:"ما عاصمة مصر؟",a:["القاهرة","الإسكندرية","الأقصر"],correct:0},
+{q:"ما الغاز الذي تمتصه النباتات في البناء الضوئي؟",a:["الأكسجين","النيتروجين","ثاني أكسيد الكربون"],correct:2},
+{q:"كم عدد أيام الأسبوع؟",a:["5","7","8"],correct:1},
+{q:"ما ناتج 100 ÷ 4؟",a:["20","25","30"],correct:1}
+];
+
+let user=JSON.parse(localStorage.getItem("tp_user")||"null");
+let lessons=JSON.parse(localStorage.getItem("tp_lessons")||"{}");
+let scores=JSON.parse(localStorage.getItem("tp_scores")||"[]");
+let currentQuiz=0,answers=[];
+
+const app=document.getElementById("app");
+
+function save(){
+localStorage.setItem("tp_lessons",JSON.stringify(lessons));
+localStorage.setItem("tp_scores",JSON.stringify(scores));
+}
+function notify(t){
+let n=document.getElementById("notice");
+n.textContent=t;n.classList.remove("hidden");
+setTimeout(()=>n.classList.add("hidden"),2500);
+}
+function home(){
+app.innerHTML=`
+<section class="hero">
+<span class="badge">منصتك التعليمية الذكية</span>
+<h1>مستقبلك يبدأ من هنا 🚀</h1>
+<p>افهم دروسك، شاهد محاضراتك، اختبر معلوماتك وحقق حلمك.</p>
+<button class="primary" onclick="subjects()">ابدأ التعلم الآن</button>
+</section>
+<div class="container">
+<h2>📚 اكتشف المواد الدراسية</h2>
+<div class="grid">${data.map(s=>`
+<div class="card"><div class="emoji">${s.icon}</div>
+<h3>${s.name}</h3><p class="muted">دروس واختبارات تعليمية.</p>
+<button class="secondary" onclick="openSubject('${s.name}')">دخول المادة</button>
+</div>`).join("")}</div>
+<div class="grid" style="margin-top:25px">
+<div class="card"><div class="stat">🎥</div><h3>محاضرات</h3><p class="muted">تابع دروسك التعليمية.</p></div>
+<div class="card"><div class="stat">🧠</div><h3>اختبارات</h3><p class="muted">اختبر معلوماتك باستمرار.</p></div>
+<div class="card"><div class="stat">🏆</div><h3>تقدمك</h3><p class="muted">تابع نتائجك ودرجاتك.</p></div>
+</div>
+</div>`;
+}
+function subjects(){
+app.innerHTML=`<div class="container"><h2>المواد الدراسية 📚</h2><div class="grid">
+${data.map(s=>`<div class="card"><div class="emoji">${s.icon}</div><h3>${s.name}</h3><button class="primary" onclick="openSubject('${s.name}')">عرض الدروس</button></div>`).join("")}
+</div></div>`;
+}
+function openSubject(name){
+let list=lessons[name]||[];
+app.innerHTML=`<div class="container"><button class="secondary" onclick="subjects()">رجوع للمواد</button>
+<h2>${name}</h2><p class="muted">اختر المحاضرة التي تريد مشاهدتها.</p>
+${list.length?list.map((l,i)=>`<div class="card lesson"><div><b>🎬 ${l.title}</b><p class="muted">${l.desc||"محاضرة تعليمية"}</p></div><button class="primary" onclick="watch('${name}',${i})">مشاهدة</button></div>`).join(""):'<div class="card">لا توجد محاضرات مضافة حتى الآن.</div>'}
+</div>`;
+}
+function watch(name,i){
+let l=lessons[name][i];
+app.innerHTML=`<div class="container"><button class="secondary" onclick="openSubject('${name}')">رجوع</button>
+<h2>${l.title}</h2>
+<div class="video">${l.url?`<iframe src="${l.url}" style="width:100%;height:100%;border:0" allowfullscreen></iframe>`:"🎬 لم تتم إضافة رابط فيديو لهذه المحاضرة بعد"}</div>
+<p class="muted">${l.desc||""}</p>
+</div>`;
+}
+function loginPage(){
+app.innerHTML=`<div class="panel"><h2>👋 تسجيل الدخول</h2>
+<input id="name" placeholder="اسم الطالب">
+<select id="grade"><option>الصف الأول الثانوي</option><option>الصف الثاني الثانوي</option><option>الصف الثالث الثانوي</option></select>
+<button class="primary" onclick="register()">دخول المنصة</button>
+<p class="muted">نسخة تجريبية: التسجيل محلي على هذا الجهاز فقط.</p></div>`;
+}
+function register(){
+let n=document.getElementById("name").value.trim();
+if(!n)return notify("اكتب اسمك أولاً");
+user={name:n,grade:document.getElementById("grade").value};
+localStorage.setItem("tp_user",JSON.stringify(user));
+notify("أهلاً بك يا "+n);
+dashboard();
+}
+function dashboard(){
+if(!user)return loginPage();
+app.innerHTML=`<div class="container"><div class="card">
+<h2>أهلاً بك يا ${user.name} 👋</h2>
+<p>${user.grade}</p><p>عدد الاختبارات المكتملة: <b>${scores.length}</b></p>
+<button class="primary" onclick="showQuiz()">ابدأ اختباراً</button>
+<button class="secondary" onclick="logout()">تسجيل الخروج</button>
+</div><h2>نتائجك</h2>
+${scores.length?scores.map(s=>`<div class="card lesson">${s.date} — ${s.score} من ${s.total}</div>`).join(""):'<p>لم تؤد أي اختبار حتى الآن.</p>'}
+</div>`;
+}
+function logout(){
+user=null;localStorage.removeItem("tp_user");home();notify("تم تسجيل الخروج");
+}
+function showQuiz(){
+currentQuiz=0;answers=[];
+renderQuestion();
+}
+function renderQuestion(){
+let q=questions[currentQuiz];
+app.innerHTML=`<div class="container"><div class="quiz">
+<span class="badge">السؤال ${currentQuiz+1} من ${questions.length}</span>
+<h2>🧠 ${q.q}</h2>
+${q.a.map((a,i)=>`<button class="answer" onclick="pick(${i})">${a}</button>`).join("")}
+</div></div>`;
+}
+function pick(i){
+answers.push(i);
+if(currentQuiz<questions.length-1){currentQuiz++;renderQuestion()}
+else{
+let score=questions.filter((q,i)=>answers[i]===q.correct).length;
+scores.push({score,total:questions.length,date:new Date().toLocaleDateString("ar-EG")});
+save();
+app.innerHTML=`<div class="panel"><h2>انتهى الاختبار 🎉</h2>
+<div class="stat">${score} / ${questions.length}</div>
+<p> ${score===questions.length?"ممتاز! كل إجاباتك صحيحة ❤️":"استمر في التدريب وستتحسن!"}</p>
+<button class="primary" onclick="dashboard()">عرض نتائجي</button>
+<button class="secondary" onclick="showQuiz()">إعادة الاختبار</button></div>`;
+}
+}
+function teacher(){
+app.innerHTML=`<div class="panel"><h2>🧑‍🏫 لوحة إضافة المحاضرات</h2>
+<p class="muted">هذه لوحة تجريبية محلية وليست محمية بتسجيل دخول إداري.</p>
+<select id="subject">${data.map(s=>`<option>${s.name}</option>`).join("")}</select>
+<input id="title" placeholder="اسم المحاضرة">
+<input id="desc" placeholder="وصف المحاضرة">
+<input id="url" placeholder="رابط فيديو متوافق مع مشغل الفيديو">
+<button class="primary" onclick="addLesson()">حفظ المحاضرة</button>
+</div>`;
+}
+function addLesson(){
+let s=document.getElementById("subject").value;
+let title=document.getElementById("title").value.trim();
+if(!title)return notify("اكتب اسم المحاضرة");
+if(!lessons[s])lessons[s]=[];
+lessons[s].push({title,desc:document.getElementById("desc").value,url:document.getElementById("url").value});
+save();notify("تمت إضافة المحاضرة");openSubject(s);
+}
+home();
+</script>
+</body>
+</html>
